@@ -66,9 +66,6 @@ Smart Parking Manager/
 ├── .gitignore
 ├── README.md
 ├── SUBMISSION_CHECKLIST.md
-├── DEMO_SCRIPT.md
-├── VIVA_PREPARATION.md
-├── Smart_Parking_Manager_Presentation.pptx
 ├── screenshots/
 │   ├── 01_login_page.png
 │   ├── 02_incorrect_login_and_lockout.png
