@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Login | Smart Parking Manager{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="card auth-card">
+        <div class="card-header">
+            <h2>Staff Sign In</h2>
+            <p class="muted">Sign in with your Attendant or Manager credentials to continue.</p>
+        </div>
+
+        {% if form.non_field_errors %}
+        <div class="alert alert-error" role="alert">
+            {% for error in form.non_field_errors %}
+            <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}" class="stack-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="{{ form.username.id_for_label }}">{{ form.username.label }}</label>
+                {{ form.username }}
+                {% if form.username.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in form.username.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.password.id_for_label }}">{{ form.password.label }}</label>
+                {{ form.password }}
+                {% if form.password.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in form.password.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </form>
+
+        <p class="security-note">
+            Security policy: Login is temporarily blocked for 5 minutes after 3 consecutive failed attempts.
+        </p>
+    </div>
+</section>
+{% endblock %}

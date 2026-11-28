@@ -1,0 +1,268 @@
+{% extends "base.html" %}
+
+{% block title %}Attendant Dashboard | Smart Parking Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h2>Attendant Dashboard</h2>
+        <p class="muted">Manage vehicle entries, record exits, and monitor slot occupancy.</p>
+    </div>
+</div>
+
+<!-- Summary Counts -->
+<section class="stats-grid" aria-label="Parking capacity summary">
+    <div class="stat-card">
+        <span class="stat-label">Total Slots</span>
+        <strong class="stat-value">{{ total_slots }}</strong>
+        <span class="stat-meta">Mall capacity</span>
+    </div>
+    <div class="stat-card stat-free">
+        <span class="stat-label">Free Slots</span>
+        <strong class="stat-value">{{ free_slots }}</strong>
+        <span class="stat-meta">Available now</span>
+    </div>
+    <div class="stat-card stat-occupied">
+        <span class="stat-label">Occupied Slots</span>
+        <strong class="stat-value">{{ occupied_slots }}</strong>
+        <span class="stat-meta">Currently parked</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Car Slots (C01&ndash;C10)</span>
+        <strong class="stat-value">{{ car_free }} / {{ car_total }}</strong>
+        <span class="stat-meta">Free ({{ car_occupied }} occupied)</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Bike Slots (B01&ndash;B10)</span>
+        <strong class="stat-value">{{ bike_free }} / {{ bike_total }}</strong>
+        <span class="stat-meta">Free ({{ bike_occupied }} occupied)</span>
+    </div>
+</section>
+
+{% if receipt %}
+<!-- Exit Receipt Card -->
+<section class="card receipt-card" aria-label="Parking Exit Receipt">
+    <div class="receipt-header">
+        <div>
+            <span class="receipt-tag">Parking Receipt</span>
+            <h3>Exit Completed &mdash; {{ receipt.vehicle_number }}</h3>
+        </div>
+        <a href="{% url 'attendant_dashboard' %}" class="btn btn-secondary btn-sm">Dismiss Receipt</a>
+    </div>
+
+    <div class="receipt-grid">
+        <div class="receipt-item">
+            <span class="receipt-label">Vehicle Number</span>
+            <strong class="mono">{{ receipt.vehicle_number }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Vehicle Type</span>
+            <strong>{{ receipt.vehicle_type }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Assigned Slot</span>
+            <strong class="mono">{{ receipt.slot_number }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Entry Time (IST)</span>
+            <strong>{{ receipt.entry_time|date:"d M Y, h:i:s A" }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Exit Time (IST)</span>
+            <strong>{{ receipt.exit_time|date:"d M Y, h:i:s A" }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Total Duration</span>
+            <strong>{{ receipt.duration }}</strong>
+        </div>
+        <div class="receipt-item">
+            <span class="receipt-label">Billable Hours</span>
+            <strong>{{ receipt.billable_hours }} hour{% if receipt.billable_hours != 1 %}s{% endif %}</strong>
+        </div>
+        <div class="receipt-item receipt-total">
+            <span class="receipt-label">Final Charge</span>
+            <strong>Rs. {{ receipt.final_charge }}</strong>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Vehicle Entry & Exit Forms -->
+<section class="operations-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3>Vehicle Entry</h3>
+            <p class="muted">Automatically allocates the first free slot matching vehicle type.</p>
+        </div>
+
+        {% if entry_form.non_field_errors %}
+        <div class="alert alert-error" role="alert">
+            {% for error in entry_form.non_field_errors %}
+            <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'vehicle_entry' %}" class="stack-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="{{ entry_form.vehicle_number.id_for_label }}">{{ entry_form.vehicle_number.label }}</label>
+                {{ entry_form.vehicle_number }}
+                <small class="help-text">Whitespace is removed and letters are normalized to uppercase.</small>
+                {% if entry_form.vehicle_number.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in entry_form.vehicle_number.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ entry_form.vehicle_type.id_for_label }}">{{ entry_form.vehicle_type.label }}</label>
+                {{ entry_form.vehicle_type }}
+                {% if entry_form.vehicle_type.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in entry_form.vehicle_type.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-primary">Park Vehicle &amp; Assign Slot</button>
+        </form>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h3>Vehicle Exit &amp; Charge Calculation</h3>
+            <p class="muted">Select an active parked vehicle and confirm exit date/time (IST).</p>
+        </div>
+
+        {% if exit_form.non_field_errors %}
+        <div class="alert alert-error" role="alert">
+            {% for error in exit_form.non_field_errors %}
+            <p>{{ error }}</p>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if active_records %}
+        <form method="post" action="{% url 'vehicle_exit' %}" class="stack-form" novalidate>
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label for="{{ exit_form.record_id.id_for_label }}">{{ exit_form.record_id.label }}</label>
+                {{ exit_form.record_id }}
+                {% if exit_form.record_id.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in exit_form.record_id.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <div class="label-row">
+                    <label for="{{ exit_form.exit_time.id_for_label }}">{{ exit_form.exit_time.label }}</label>
+                    <button type="button" id="set-current-time-btn" class="btn-link">Use Current Time</button>
+                </div>
+                {{ exit_form.exit_time }}
+                <small class="help-text">
+                    Prefilled with current local time; editable for testing longer stays.
+                    Rate: Rs. 20 (1st hr) + Rs. 10/extra hr, max Rs. 100/stay.
+                </small>
+                {% if exit_form.exit_time.errors %}
+                <div class="field-errors" role="alert">
+                    {% for error in exit_form.exit_time.errors %}
+                    <span>{{ error }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <button type="submit" class="btn btn-accent">Complete Exit &amp; Calculate Charge</button>
+        </form>
+        {% else %}
+        <div class="empty-state">
+            <p>No vehicles are currently parked. Record a vehicle entry first.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- All Parking Slots Table -->
+<section class="card table-card">
+    <div class="table-header">
+        <div>
+            <h3>All Parking Slots</h3>
+            <p class="muted">Live slot status derived from active parking records.</p>
+        </div>
+        <div class="filter-group" role="group" aria-label="Filter slots by status">
+            <button type="button" class="filter-btn active" data-filter="all">All ({{ total_slots }})</button>
+            <button type="button" class="filter-btn" data-filter="free">Free ({{ free_slots }})</button>
+            <button type="button" class="filter-btn" data-filter="occupied">Occupied ({{ occupied_slots }})</button>
+        </div>
+    </div>
+
+    {% if slot_rows %}
+    <div class="table-responsive">
+        <table class="data-table" id="slots-table">
+            <thead>
+                <tr>
+                    <th scope="col">Slot Number</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Vehicle Number</th>
+                    <th scope="col">Entry Time (IST)</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in slot_rows %}
+                <tr data-status="{% if row.is_occupied %}occupied{% else %}free{% endif %}">
+                    <td class="mono fw-bold">{{ row.slot.slot_number }}</td>
+                    <td>
+                        <span class="type-badge type-{{ row.slot.vehicle_type|lower }}">
+                            {{ row.slot.vehicle_type }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if row.is_occupied %}
+                        <span class="status-badge status-occupied">
+                            <span class="status-symbol" aria-hidden="true">&#9632;</span> Occupied
+                        </span>
+                        {% else %}
+                        <span class="status-badge status-free">
+                            <span class="status-symbol" aria-hidden="true">&#9679;</span> Free
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td class="mono">
+                        {% if row.active_record %}
+                            {{ row.active_record.vehicle_number }}
+                        {% else %}
+                            <span class="muted">&mdash;</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if row.active_record %}
+                            {{ row.active_record.entry_time|date:"d M Y, h:i:s A" }}
+                        {% else %}
+                            <span class="muted">&mdash;</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p>No parking slots found. Run <code>python manage.py setup_demo_data</code> to create slots.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Smart Parking Manager{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'parking/css/styles.css' %}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div class="brand">
+                <span class="brand-mark" aria-hidden="true">P</span>
+                <div>
+                    <h1 class="brand-title">Smart Parking Manager</h1>
+                    <p class="brand-subtitle">Shopping Mall Parking Operations</p>
+                </div>
+            </div>
+
+            {% if request.user.is_authenticated %}
+            <div class="user-controls">
+                <div class="user-identity">
+                    <span class="user-name">{{ request.user.username }}</span>
+                    {% if user_role_label %}
+                    <span class="role-badge role-{{ user_role_label|lower }}">{{ user_role_label }}</span>
+                    {% endif %}
+                </div>
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="container main-content">
+        {% if messages %}
+        <div class="messages-stack" aria-live="polite">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }}" role="status">
+                {{ message }}
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span>Tariff: Rs. 20 first hour &middot; Rs. 10 each additional hour &middot; Max Rs. 100 per stay</span>
+            <span>All times shown in IST (Asia/Kolkata)</span>
+        </div>
+    </footer>
+
+    <script src="{% static 'parking/js/app.js' %}"></script>
+</body>
+</html>

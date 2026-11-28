@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}Access Denied | Smart Parking Manager{% endblock %}
+
+{% block content %}
+<section class="auth-wrapper">
+    <div class="card auth-card">
+        <div class="card-header">
+            <span class="status-badge status-occupied">403 Forbidden</span>
+            <h2 class="mt-sm">Access Denied</h2>
+            <p class="muted">
+                Your account does not have permission to access this page or perform this action.
+            </p>
+        </div>
+
+        <div class="form-actions">
+            {% if role == "manager" %}
+            <a href="{% url 'manager_dashboard' %}" class="btn btn-primary">Return to Manager Dashboard</a>
+            {% elif role == "attendant" %}
+            <a href="{% url 'attendant_dashboard' %}" class="btn btn-primary">Return to Attendant Dashboard</a>
+            {% else %}
+            <a href="{% url 'login' %}" class="btn btn-primary">Go to Login</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

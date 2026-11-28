@@ -1,0 +1,52 @@
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python caches and bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.Python
+build/
+dist/
+
+# Local SQLite database
+db.sqlite3
+db.sqlite3-journal
+*.sqlite3
+*.db
+
+# Environment variables and secrets
+.env
+.env.*
+*.secret
+secrets/
+local_settings.py
+
+# Django static collection & logs
+staticfiles/
+*.log
+
+# IDE / OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Test / coverage caches
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Local LMS deliverables excluded from GitHub repo
+*.pptx
+*.ppt
+*.docx
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
